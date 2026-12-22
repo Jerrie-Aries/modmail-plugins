@@ -31,6 +31,7 @@ async def _ensure_pip(logger):
     if returncode == 0:
         return
 
+    _log_output(logger, stdout, stderr)
     logger.warning("pip is unavailable; attempting to bootstrap it with ensurepip.")
     returncode, bootstrap_stdout, bootstrap_stderr = await _run_python_command(
         "-m", "ensurepip", "--upgrade"
