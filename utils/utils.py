@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import importlib
 import json
 import os
@@ -9,7 +8,6 @@ import sys
 
 from pathlib import Path
 from site import USER_SITE
-from subprocess import PIPE
 from typing import List, Optional, Tuple, TYPE_CHECKING
 
 import discord
@@ -28,6 +26,7 @@ from core.paginator import EmbedPaginatorSession
 from core.utils import normalize_alias
 
 from .core.config import UtilsConfig
+from .installer import install_requirements
 
 
 if TYPE_CHECKING:
@@ -82,7 +81,7 @@ class ExtendedUtils(commands.Cog, name=__plugin_name__):
         if mode == valids[1]:
             # for developers usage
             # make sure the package was installed before running the script
-            # install command: pip install -e path
+            # install command: 'pip install -e path', or 'pipenv install -e path'
             return
 
         if modmail_utils is None or not self._is_latest():
@@ -117,28 +116,7 @@ class ExtendedUtils(commands.Cog, name=__plugin_name__):
         """
         req = self.package_path
         venv = hasattr(sys, "real_prefix") or hasattr(sys, "base_prefix")  # in a virtual env
-        user_install = " --user" if not venv else ""
-        proc = await asyncio.create_subprocess_shell(
-            f'"{sys.executable}" -m pip install --upgrade{user_install} {req} -q -q',
-            stderr=PIPE,
-            stdout=PIPE,
-        )
-
-        logger.debug("Installing `%s`.", req)
-
-        stdout, stderr = await proc.communicate()
-
-        if stdout:
-            logger.debug("[stdout]\n%s.", stdout.decode())
-
-        if stderr:
-            logger.debug("[stderr]\n%s.", stderr.decode())
-            logger.error(
-                "Failed to install `%s`.",
-                req,
-                exc_info=True,
-            )
-            raise RuntimeError(f"Unable to install requirements: ```\n{stderr.decode()}\n```")
+        await install_requirements(req, user_install=not venv, logger=logger)
 
         if os.path.exists(USER_SITE):
             sys.path.insert(0, USER_SITE)
@@ -228,7 +206,6 @@ class ExtendedUtils(commands.Cog, name=__plugin_name__):
                 utils_pos = True
                 continue
             try:
-
                 extension = self.bot.extensions[plugin.ext_string]
                 if not hasattr(extension, "__plugin_info__"):
                     continue
