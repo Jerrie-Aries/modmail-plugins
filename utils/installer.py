@@ -33,9 +33,7 @@ async def _ensure_pip(logger):
 
     _log_output(logger, stdout, stderr)
     logger.warning("pip is unavailable; attempting to bootstrap it with ensurepip.")
-    returncode, bootstrap_stdout, bootstrap_stderr = await _run_python_command(
-        "-m", "ensurepip", "--upgrade"
-    )
+    returncode, bootstrap_stdout, bootstrap_stderr = await _run_python_command("-m", "ensurepip", "--upgrade")
     _log_output(logger, bootstrap_stdout, bootstrap_stderr)
     if returncode != 0:
         detail = (bootstrap_stderr or bootstrap_stdout).decode(errors="replace").strip()
@@ -44,9 +42,7 @@ async def _ensure_pip(logger):
             f"(exit code {returncode}). {detail or 'No diagnostic output was returned.'}"
         )
 
-    returncode, verify_stdout, verify_stderr = await _run_python_command(
-        "-m", "pip", "--version"
-    )
+    returncode, verify_stdout, verify_stderr = await _run_python_command("-m", "pip", "--version")
     _log_output(logger, verify_stdout, verify_stderr)
     if returncode != 0:
         detail = (verify_stderr or verify_stdout).decode(errors="replace").strip()
