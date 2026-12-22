@@ -79,6 +79,19 @@ class InstallRequirementsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(run_command.await_count, 2)
 
     @patch("utils.installer._run_python_command", new_callable=AsyncMock)
+    async def test_pip_still_missing_after_bootstrap_is_reported(self, run_command):
+        run_command.side_effect = [
+            (1, b"", b"No module named pip"),
+            (0, b"ensurepip completed", b""),
+            (1, b"", b"No module named pip"),
+        ]
+
+        with self.assertRaisesRegex(RuntimeError, "pip is still unavailable"):
+            await install_requirements(self.requirements, False, self.logger)
+
+        self.assertEqual(run_command.await_count, 3)
+
+    @patch("utils.installer._run_python_command", new_callable=AsyncMock)
     async def test_install_success_with_stderr_warning_is_accepted(self, run_command):
         run_command.side_effect = [
             (0, b"pip 24.0", b""),
