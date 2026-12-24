@@ -108,7 +108,8 @@ class RoleManager(commands.Cog, name=__plugin_name__):
 
     async def cog_unload(self) -> None:
         for entry in self.reactrole_manager.entries:
-            entry.view.stop()
+            if entry.view is not MISSING:
+                entry.view.stop()
         self.reactrole_manager.entries.clear()
 
     async def initialize(self) -> None:
