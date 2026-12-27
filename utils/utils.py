@@ -26,7 +26,7 @@ from core.paginator import EmbedPaginatorSession
 from core.utils import normalize_alias
 
 from .core.config import UtilsConfig
-from .installer import install_requirements
+from .core.installer import install_requirements
 
 
 if TYPE_CHECKING:
