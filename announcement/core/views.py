@@ -112,24 +112,10 @@ class AnnouncementView(ui.View):
             return
 
         if self.current == "type":
-            self.select_menu.options.clear()
-            for item in type_select_maps:
-                self.select_menu.append_option(
-                    discord.SelectOption(
-                        label=item["label"], description=item["description"], value=item["value"]
-                    )
-                )
-            self.select_menu.placeholder = "Choose a type"
-            self.add_item(self.select_menu)
+            self.add_item(self.type_select)
         elif self.current == "mention":
-            self.select_menu.options.clear()
-            for item in mention_select_maps:
-                self.select_menu.append_option(
-                    discord.SelectOption(label=item["label"], description=item["description"], value=item["label"])
-                )
-            self.select_menu.placeholder = "Select mention"
             self.mentionable_select.disabled = True
-            self.add_item(self.select_menu)
+            self.add_item(self.mention_select)
             self.add_item(self.mentionable_select)
         elif self.current == "channel":
             self.add_item(self.channel_select)
