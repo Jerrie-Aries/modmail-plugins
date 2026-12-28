@@ -259,7 +259,7 @@ class AnnouncementView(ui.View):
         await self.update_view(interaction)
 
     async def _handle_mentionable_select(self, interaction: Interaction) -> None:
-        self.announcement.content = ", ".join(value.mention for value in self.mentionable_select.values) or MISSING
+        self.announcement.content = (\n            ", ".join(value.mention for value in self.mentionable_select.values) or MISSING\n        )
         await interaction.response.defer()
 
     async def _handle_channel_select(self, interaction: Interaction) -> None:
