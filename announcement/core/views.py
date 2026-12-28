@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from ..announcement import Announcement as AnnouncementCog
     from .models import AnnouncementModel
 
-    ButtonCallbackT = Callable[[Union[Interaction, Any]], Awaitable]
 
 
 _short_length = 256
@@ -125,7 +124,9 @@ class AnnouncementView(ui.View):
             self.select_menu.options.clear()
             for item in type_select_maps:
                 self.select_menu.append_option(
-                    discord.SelectOption(label=item["label"], description=item["description"], value=item["value"])
+                    discord.SelectOption(
+                        label=item["label"], description=item["description"], value=item["value"]
+                    )
                 )
             self.select_menu.placeholder = "Choose a type"
             self.add_item(self.select_menu)
