@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple, Union, TYPE_CHECKING
+from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 import discord
 from discord import ButtonStyle, Interaction, TextStyle, ui
 from discord.ext import commands
 from discord.utils import MISSING
+
+from .models import AnnouncementType
 
 
 if TYPE_CHECKING:
@@ -227,8 +229,6 @@ class AnnouncementView(ui.View):
     async def select_menu(self, interaction: Interaction, select: ui.Select) -> None:
         value = select.values[0]
         if self.current == "type":
-            from .models import AnnouncementType
-
             self.announcement.type = AnnouncementType.from_value(value)
             self._resolve_unused_sessions()
             await self._action_next(interaction)
@@ -327,6 +327,8 @@ class AnnouncementView(ui.View):
                 errors.append(f"{type(exc).__name__}: {exc}")
         else:
             self.announcement.content = self.inputs["content"].get("default")
+            if not self.announcement.content or not self.announcement.content.strip():
+                errors.append("Announcement content cannot be empty.")
 
         if errors:
             self.announcement.ready = False
