@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from .models import AnnouncementModel
 
 
-
 _short_length = 256
 _long_length = 4000
 
@@ -209,7 +208,9 @@ class AnnouncementView(ui.View):
         placeholder="Choose a type",
         options=[
             discord.SelectOption(label="Plain", description="Plain text announcement.", value="plain"),
-            discord.SelectOption(label="Embed", description="Embedded announcement with optional images.", value="embed"),
+            discord.SelectOption(
+                label="Embed", description="Embedded announcement with optional images.", value="embed"
+            ),
         ],
         row=0,
     )
