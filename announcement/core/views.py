@@ -122,17 +122,19 @@ class AnnouncementView(ui.View):
             return
 
         if self.current == "type":
-            self.select_menu.options = [
-                discord.SelectOption(label=item["label"], description=item["description"], value=item["value"])
-                for item in type_select_maps
-            ]
+            self.select_menu.options.clear()
+            for item in type_select_maps:
+                self.select_menu.append_option(
+                    discord.SelectOption(label=item["label"], description=item["description"], value=item["value"])
+                )
             self.select_menu.placeholder = "Choose a type"
             self.add_item(self.select_menu)
         elif self.current == "mention":
-            self.select_menu.options = [
-                discord.SelectOption(label=item["label"], description=item["description"], value=item["label"])
-                for item in mention_select_maps
-            ]
+            self.select_menu.options.clear()
+            for item in mention_select_maps:
+                self.select_menu.append_option(
+                    discord.SelectOption(label=item["label"], description=item["description"], value=item["label"])
+                )
             self.select_menu.placeholder = "Select mention"
             self.mentionable_select.disabled = True
             self.add_item(self.select_menu)
