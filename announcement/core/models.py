@@ -72,7 +72,7 @@ class AnnouncementModel:
 
     @property
     def posted(self) -> bool:
-        """Whether the creation workflow has been submitted or cancelled."""
+        """Whether the creation workflow has been submitted."""
         return self._posted
 
     @posted.setter
@@ -85,6 +85,10 @@ class AnnouncementModel:
     def is_ready(self) -> bool:
         """Return whether the user submitted a valid announcement."""
         return self.ready and self.event.is_set()
+
+    def submit(self) -> None:
+        """Submit the creation workflow and wake any coroutine waiting for it."""
+        self.posted = True
 
     def cancel(self) -> None:
         """Cancel the creation workflow and wake any coroutine waiting for it."""
