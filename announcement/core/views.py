@@ -79,6 +79,65 @@ class AnnouncementView(ui.View):
         timeout: float = 600.0,
     ):
         super().__init__(timeout=timeout)
+
+        # Build components here rather than decorating every callback on the
+        # View class. Only the controls for the current stage are added.
+        self.type_select = ui.Select(
+            placeholder="Choose a type",
+            options=[
+                discord.SelectOption(label="Plain", description="Plain text announcement.", value="plain"),
+                discord.SelectOption(
+                    label="Embed", description="Embedded announcement with optional images.", value="embed"
+                ),
+            ],
+            row=0,
+        )
+        self.type_select.callback = self._handle_type_select
+
+        self.mention_select = ui.Select(
+            placeholder="Select mention",
+            options=[
+                discord.SelectOption(label="@here", description="Mention @here."),
+                discord.SelectOption(label="@everyone", description="Mention @everyone."),
+                discord.SelectOption(label="Others", description="Mention users or roles."),
+            ],
+            row=0,
+        )
+        self.mention_select.callback = self._handle_mention_select
+
+        self.mentionable_select = ui.MentionableSelect(
+            placeholder="Other mentions",
+            row=1,
+            min_values=0,
+            max_values=25,
+            disabled=True,
+        )
+        self.mentionable_select.callback = self._handle_mentionable_select
+
+        self.channel_select = ui.ChannelSelect(
+            placeholder="Select a channel",
+            channel_types=[discord.ChannelType.news, discord.ChannelType.text],
+        )
+        self.channel_select.callback = self._handle_channel_select
+
+        self._button_next_or_post = ui.Button(label="...")
+        self._button_next_or_post.callback = self._handle_next_or_post
+
+        self._button_edit = ui.Button(label="Edit", style=ButtonStyle.grey)
+        self._button_edit.callback = self._handle_edit
+
+        self._button_preview = ui.Button(label="Preview", style=ButtonStyle.grey)
+        self._button_preview.callback = self._handle_preview
+
+        self._button_cancel = ui.Button(label="Cancel", style=ButtonStyle.red)
+        self._button_cancel.callback = self._handle_cancel
+
+        self._button_yes = ui.Button(label="Yes", style=ButtonStyle.green)
+        self._button_yes.callback = self._handle_yes
+
+        self._button_no = ui.Button(label="No", style=ButtonStyle.red)
+        self._button_no.callback = self._handle_no
+
         self.ctx: commands.Context = ctx
         self.cog: AnnouncementCog = ctx.cog
         self.user: discord.Member = ctx.author
@@ -204,32 +263,13 @@ class AnnouncementView(ui.View):
         self.fill_items(post=self.current == "channel")
         await self.update_view(interaction)
 
-    @ui.select(
-        placeholder="Choose a type",
-        options=[
-            discord.SelectOption(label="Plain", description="Plain text announcement.", value="plain"),
-            discord.SelectOption(
-                label="Embed", description="Embedded announcement with optional images.", value="embed"
-            ),
-        ],
-        row=0,
-    )
-    async def type_select(self, interaction: Interaction, select: ui.Select) -> None:
-        self.announcement.type = AnnouncementType.from_value(select.values[0])
+    async def _handle_type_select(self, interaction: Interaction) -> None:
+        self.announcement.type = AnnouncementType.from_value(self.type_select.values[0])
         self._resolve_unused_sessions()
         await self._action_next(interaction)
 
-    @ui.select(
-        placeholder="Select mention",
-        options=[
-            discord.SelectOption(label="@here", description="Mention @here."),
-            discord.SelectOption(label="@everyone", description="Mention @everyone."),
-            discord.SelectOption(label="Others", description="Mention users or roles."),
-        ],
-        row=0,
-    )
-    async def mention_select(self, interaction: Interaction, select: ui.Select) -> None:
-        value = select.values[0]
+    async def _handle_mention_select(self, interaction: Interaction) -> None:
+        value = self.mention_select.values[0]
         if value in ("@here", "@everyone"):
             self.mentionable_select.disabled = True
             self.announcement.content = value
@@ -238,44 +278,30 @@ class AnnouncementView(ui.View):
             self.announcement.content = MISSING
         await self.update_view(interaction)
 
-    @ui.select(
-        cls=ui.MentionableSelect,
-        placeholder="Other mentions",
-        row=1,
-        min_values=0,
-        max_values=25,
-        disabled=True,
-    )
-    async def mentionable_select(self, interaction: Interaction, select: ui.MentionableSelect) -> None:
-        self.announcement.content = ", ".join(value.mention for value in select.values) or MISSING
+    async def _handle_mentionable_select(self, interaction: Interaction) -> None:
+        self.announcement.content = ", ".join(
+            value.mention for value in self.mentionable_select.values
+        ) or MISSING
         await interaction.response.defer()
 
-    @ui.select(
-        cls=ui.ChannelSelect,
-        placeholder="Select a channel",
-        channel_types=[discord.ChannelType.news, discord.ChannelType.text],
-    )
-    async def channel_select(self, interaction: Interaction, select: ui.ChannelSelect) -> None:
-        selected = select.values[0]
+    async def _handle_channel_select(self, interaction: Interaction) -> None:
+        selected = self.channel_select.values[0]
         self.announcement.channel = selected.resolve() or await selected.fetch()
         await interaction.response.defer()
 
-    @ui.button(label="...")
-    async def _button_next_or_post(self, interaction: Interaction, button: ui.Button) -> None:
-        if button.label == "Post":
+    async def _handle_next_or_post(self, interaction: Interaction) -> None:
+        if self._button_next_or_post.label == "Post":
             await interaction.response.defer()
             self.clear_items()
             self.announcement.submit()
         else:
             await self._action_next(interaction)
 
-    @ui.button(label="Edit", style=ButtonStyle.grey)
-    async def _button_edit(self, interaction: Interaction, button: ui.Button) -> None:
+    async def _handle_edit(self, interaction: Interaction) -> None:
         modal = AnnouncementModal(self, self.inputs)
         await interaction.response.send_modal(modal)
 
-    @ui.button(label="Preview", style=ButtonStyle.grey)
-    async def _button_preview(self, interaction: Interaction, button: ui.Button) -> None:
+    async def _handle_preview(self, interaction: Interaction) -> None:
         try:
             await interaction.response.send_message(ephemeral=True, **self.announcement.send_params())
         except discord.HTTPException as exc:
@@ -285,20 +311,17 @@ class AnnouncementView(ui.View):
             else:
                 await interaction.response.send_message(error, ephemeral=True)
 
-    @ui.button(label="Cancel", style=ButtonStyle.red)
-    async def _button_cancel(self, interaction: Interaction, button: ui.Button) -> None:
+    async def _handle_cancel(self, interaction: Interaction) -> None:
         self.announcement.cancel()
         self.disable_and_stop()
         await interaction.response.edit_message(view=self)
 
-    @ui.button(label="Yes", style=ButtonStyle.green)
-    async def _button_yes(self, interaction: Interaction, button: ui.Button) -> None:
+    async def _handle_yes(self, interaction: Interaction) -> None:
         await interaction.response.defer()
         self.confirmed = True
         self.disable_and_stop()
 
-    @ui.button(label="No", style=ButtonStyle.red)
-    async def _button_no(self, interaction: Interaction, button: ui.Button) -> None:
+    async def _handle_no(self, interaction: Interaction) -> None:
         await interaction.response.defer()
         self.confirmed = False
         self.disable_and_stop()
