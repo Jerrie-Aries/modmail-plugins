@@ -80,8 +80,6 @@ class AnnouncementView(ui.View):
     ):
         super().__init__(timeout=timeout)
 
-        # Build components here rather than decorating every callback on the
-        # View class. Only the controls for the current stage are added.
         self.type_select = ui.Select(
             placeholder="Choose a type",
             options=[
@@ -119,24 +117,6 @@ class AnnouncementView(ui.View):
             channel_types=[discord.ChannelType.news, discord.ChannelType.text],
         )
         self.channel_select.callback = self._handle_channel_select
-
-        self._button_next_or_post = ui.Button(label="...")
-        self._button_next_or_post.callback = self._handle_next_or_post
-
-        self._button_edit = ui.Button(label="Edit", style=ButtonStyle.grey)
-        self._button_edit.callback = self._handle_edit
-
-        self._button_preview = ui.Button(label="Preview", style=ButtonStyle.grey)
-        self._button_preview.callback = self._handle_preview
-
-        self._button_cancel = ui.Button(label="Cancel", style=ButtonStyle.red)
-        self._button_cancel.callback = self._handle_cancel
-
-        self._button_yes = ui.Button(label="Yes", style=ButtonStyle.green)
-        self._button_yes.callback = self._handle_yes
-
-        self._button_no = ui.Button(label="No", style=ButtonStyle.red)
-        self._button_no.callback = self._handle_no
 
         self.ctx: commands.Context = ctx
         self.cog: AnnouncementCog = ctx.cog
@@ -279,9 +259,7 @@ class AnnouncementView(ui.View):
         await self.update_view(interaction)
 
     async def _handle_mentionable_select(self, interaction: Interaction) -> None:
-        self.announcement.content = ", ".join(
-            value.mention for value in self.mentionable_select.values
-        ) or MISSING
+        self.announcement.content = ", ".join(value.mention for value in self.mentionable_select.values) or MISSING
         await interaction.response.defer()
 
     async def _handle_channel_select(self, interaction: Interaction) -> None:
@@ -289,19 +267,22 @@ class AnnouncementView(ui.View):
         self.announcement.channel = selected.resolve() or await selected.fetch()
         await interaction.response.defer()
 
-    async def _handle_next_or_post(self, interaction: Interaction) -> None:
-        if self._button_next_or_post.label == "Post":
+    @ui.button(label="...", row=2)
+    async def _button_next_or_post(self, interaction: Interaction, button: ui.Button) -> None:
+        if button.label == "Post":
             await interaction.response.defer()
             self.clear_items()
             self.announcement.submit()
         else:
             await self._action_next(interaction)
 
-    async def _handle_edit(self, interaction: Interaction) -> None:
+    @ui.button(label="Edit", style=ButtonStyle.grey, row=2)
+    async def _button_edit(self, interaction: Interaction, button: ui.Button) -> None:
         modal = AnnouncementModal(self, self.inputs)
         await interaction.response.send_modal(modal)
 
-    async def _handle_preview(self, interaction: Interaction) -> None:
+    @ui.button(label="Preview", style=ButtonStyle.grey, row=2)
+    async def _button_preview(self, interaction: Interaction, button: ui.Button) -> None:
         try:
             await interaction.response.send_message(ephemeral=True, **self.announcement.send_params())
         except discord.HTTPException as exc:
@@ -311,17 +292,20 @@ class AnnouncementView(ui.View):
             else:
                 await interaction.response.send_message(error, ephemeral=True)
 
-    async def _handle_cancel(self, interaction: Interaction) -> None:
+    @ui.button(label="Cancel", style=ButtonStyle.red, row=2)
+    async def _button_cancel(self, interaction: Interaction, button: ui.Button) -> None:
         self.announcement.cancel()
         self.disable_and_stop()
         await interaction.response.edit_message(view=self)
 
-    async def _handle_yes(self, interaction: Interaction) -> None:
+    @ui.button(label="Yes", style=ButtonStyle.green, row=3)
+    async def _button_yes(self, interaction: Interaction, button: ui.Button) -> None:
         await interaction.response.defer()
         self.confirmed = True
         self.disable_and_stop()
 
-    async def _handle_no(self, interaction: Interaction) -> None:
+    @ui.button(label="No", style=ButtonStyle.red, row=3)
+    async def _button_no(self, interaction: Interaction, button: ui.Button) -> None:
         await interaction.response.defer()
         self.confirmed = False
         self.disable_and_stop()
