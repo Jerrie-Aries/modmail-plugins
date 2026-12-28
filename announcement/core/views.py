@@ -265,7 +265,7 @@ class AnnouncementView(ui.View):
         if button.label == "Post":
             await interaction.response.defer()
             self.clear_items()
-            self.announcement.event.set()
+            self.announcement.submit()
         else:
             await self._action_next(interaction)
 
