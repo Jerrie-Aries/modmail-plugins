@@ -20,15 +20,6 @@ if TYPE_CHECKING:
 _short_length = 256
 _long_length = 4000
 
-type_select_maps = [
-    {"label": "Plain", "description": "Plain text announcement.", "value": "plain"},
-    {"label": "Embed", "description": "Embedded announcement with optional images.", "value": "embed"},
-]
-mention_select_maps = [
-    {"label": "@here", "description": "Mention @here."},
-    {"label": "@everyone", "description": "Mention @everyone."},
-    {"label": "Others", "description": "Mention users or roles."},
-]
 embed_modal_payload = {
     "description": {
         "label": "Announcement",
@@ -228,23 +219,37 @@ class AnnouncementView(ui.View):
         self.fill_items(post=self.current == "channel")
         await self.update_view(interaction)
 
-    @ui.select(placeholder="...", row=0)
-    async def select_menu(self, interaction: Interaction, select: ui.Select) -> None:
+    @ui.select(
+        placeholder="Choose a type",
+        options=[
+            discord.SelectOption(label="Plain", description="Plain text announcement.", value="plain"),
+            discord.SelectOption(label="Embed", description="Embedded announcement with optional images.", value="embed"),
+        ],
+        row=0,
+    )
+    async def type_select(self, interaction: Interaction, select: ui.Select) -> None:
+        self.announcement.type = AnnouncementType.from_value(select.values[0])
+        self._resolve_unused_sessions()
+        await self._action_next(interaction)
+
+    @ui.select(
+        placeholder="Select mention",
+        options=[
+            discord.SelectOption(label="@here", description="Mention @here."),
+            discord.SelectOption(label="@everyone", description="Mention @everyone."),
+            discord.SelectOption(label="Others", description="Mention users or roles."),
+        ],
+        row=0,
+    )
+    async def mention_select(self, interaction: Interaction, select: ui.Select) -> None:
         value = select.values[0]
-        if self.current == "type":
-            self.announcement.type = AnnouncementType.from_value(value)
-            self._resolve_unused_sessions()
-            await self._action_next(interaction)
-        elif self.current == "mention":
-            if value in ("@here", "@everyone"):
-                self.mentionable_select.disabled = True
-                self.announcement.content = value
-            else:
-                self.mentionable_select.disabled = False
-                self.announcement.content = MISSING
-            await self.update_view(interaction)
+        if value in ("@here", "@everyone"):
+            self.mentionable_select.disabled = True
+            self.announcement.content = value
         else:
-            raise ValueError(f"Invalid session in select_menu: {self.current!r}")
+            self.mentionable_select.disabled = False
+            self.announcement.content = MISSING
+        await self.update_view(interaction)
 
     @ui.select(
         cls=ui.MentionableSelect,
