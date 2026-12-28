@@ -119,9 +119,7 @@ class Announcement(commands.Cog):
         hyperlink = f"[announcement]({announcement.message.jump_url})"
         if view.confirmed is True:
             await announcement.publish()
-            embed.description = (
-                f"Successfully published this {hyperlink} to all channels following this announcement channel.\n\n"
-            )
+            embed.description = f"Successfully published this {hyperlink} to all channels following this announcement channel.\n\n"
         else:
             if view.confirmed is False:
                 description = f"To manually publish this {hyperlink}, use command:"
