@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime
-from distutils.util import strtobool
 from typing import Any, Awaitable, Callable, Dict, Optional, List, Union, TYPE_CHECKING
 
 import discord
@@ -11,6 +10,8 @@ from discord import ui
 from discord.utils import MISSING
 from discord.ext.modmail_utils import ui as muui
 from yarl import URL
+
+from core.utils import strtobool
 
 from .data import DESCRIPTIONS, FOOTER_TEXTS, SHORT_DESCRIPTIONS, INPUT_DATA
 from .models import EmbedEditor
